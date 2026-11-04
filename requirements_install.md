@@ -24,7 +24,7 @@
 PyTorch源码及所有子模块获取命令如下：
 - 若安装 2.5.0
 ```
-git clone -b v2.5.0 --depth=1 --recursive <https://github.com/pytorch/pytorch.git>
+git clone -b v2.5.0 --depth=1 --recursive https://github.com/pytorch/pytorch.git
 cd pytorch  
 git submodule update --init --recursive
 ```
@@ -32,7 +32,7 @@ git submodule update --init --recursive
 
 - 若安装 2.9.0
 ```
-git clone -b v2.9.0 --depth=1 --recursive <https://github.com/pytorch/pytorch.git>
+git clone -b v2.9.0 --depth=1 --recursive https://github.com/pytorch/pytorch.git
 cd pytorch  
 git submodule update --init --recursive
 ```
@@ -70,8 +70,11 @@ git apply pytorch-v2.9.0-kupl-backend.patch
 
 
 ##### 进入PyTorch源码根目录
+
+进入前面获取并应用补丁的 PyTorch 源码目录（2.5.0 或 2.9.0 二选一），将以下路径替换为实际源码根目录：
+
 ```
-cd <path_to_pytorch-v2.5.0>/<path_to_pytorch-v2.9.0>
+cd "/path/to/pytorch"
 ```
 
 ##### 安装PyTorch所需依赖
