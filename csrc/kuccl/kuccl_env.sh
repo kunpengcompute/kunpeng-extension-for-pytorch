@@ -13,7 +13,7 @@
 # ════════════════════════════════════════════════════════════
 # ★ 唯一配置项：HPCKit 安装根目录（换机器只改这里）
 # ════════════════════════════════════════════════════════════
-export HPCKIT=${HPCKIT:-/root/pacific_ext/HPCKit_26.2.0/HPCKit/26.2.0}
+export HPCKIT=${HPCKIT:-/root/pacific_ext/w30084706/26.2.0.B018/HPCKit/26.2.0}
 
 # ═══ 以下全部自动推导，勿改 ════════════════════════════════
 export HUCX_DIR=${HUCX_DIR:-${HPCKIT}/hmpi/bisheng/release/hucx}
@@ -38,9 +38,12 @@ _prepend_unique() {
 
 # hmpi/lib goes LAST in priority: hmpi may bundle its own UCX/UCG copies
 # that must not shadow the HUCX/XUCG libs kuccl was linked against.
+# lib 与 lib64 都覆盖（B018 等新布局把库装在 lib64）。
 _prepend_unique "${HUCX_DIR}/lib" "${XUCG_DIR}/lib" "${XUCG_DIR}/lib/planc" \
                 "${KUPL_DIR}/lib" "${BISHENG_PATH}/lib" "${HMPI}/lib" \
-                "${KuCCL_ROOT}/build"
+                "${KuCCL_ROOT}/build" \
+                "${HUCX_DIR}/lib64" "${XUCG_DIR}/lib64" "${KUPL_DIR}/lib64" \
+                "${BISHENG_PATH}/lib64" "${HMPI}/lib64"
 
 # UCX 动态模块目录（限定加载我们自己这套，防串到系统 UCX）
 export UCX_MODULE_DIR="${HUCX_DIR}/lib/ucx"
