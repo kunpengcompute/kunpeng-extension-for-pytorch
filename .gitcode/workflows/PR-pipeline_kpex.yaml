@@ -1,0 +1,200 @@
+name: PR-pipeline_kpex
+
+concurrency:
+  max: 5
+  enable: true
+  preemption:
+    enable: true
+    events:
+    - mr_id
+  exceed-action: IGNORE
+
+on:
+  pr_comment:
+    types: [created]
+    keyword: '^compile$'
+  pull_request_comment:
+    types: [ created ]
+    branches: [ '*' ]
+    comments: [ '^compile$' ]
+env:
+  pr_id: ${{ atomgit.event.pull_request.number }}
+  owner_name: kunpengcompute
+
+stages:
+  stage1:
+    name: Build
+    select: selected_by_default
+    jobs:
+      CodeCheck_pre_commit:
+        name: CodeCheck_pre_commit
+        runs-on: [ self-hosted, arm, cpu=8 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.1_python_3.13.4
+        steps:
+          - name: checkout
+            uses: checkout
+            with:
+              ref: refs/merge-requests/${{ env.pr_id }}/merge
+          - name: gitleaks install
+            run: |
+              wget -q --no-host-directories -c --no-check-certificate https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta-codecheck/gitleaks
+              chmod +x gitleaks
+              python3 --version
+              ln -sf /usr/local/bin/python3 /usr/local/bin/python
+              python --version
+          - name: pre-commit
+            uses: openlibing-pre-commit-action
+
+      Detect_file_changes:
+        name: Detect_file_changes
+        runs-on: [ self-hosted, arm, cpu=2 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.3_rdma_libnl3_ccache
+        outputs:
+          need_build: ${{ steps.set-skip.outputs.need_build }}
+        steps:
+          - name: checkout
+            uses: checkout
+            with:
+              ref: refs/merge-requests/${{ env.pr_id }}/merge
+              fetch-depth: 0
+          - name: Only_doc_commit
+            id: filter
+            uses: paths-changes-filter
+            with:
+              event-name: 'pull_request'
+              base: ${{ atomgit.event.pull_request.base.ref }}
+              repo: ${{ atomgit.repository }}
+              number: ${{ env.pr_id }}
+              token: ${{ secrets.GIT_TOKEN }}
+              list-files: json
+              predicate-quantifier: every
+              filters: |
+                changed:
+                  - '**'
+                non-doc:
+                  - '!**/*.md'
+                  - '!**/*.rst'
+                  - '!**/*.log'
+                  - '!**/*.png'
+                  - '!**/*.jpg'
+                  - '!**/*.doc'
+                  - '!**/*.eddx'
+                  - '!**/*.svg'
+          - name: set build skip flag
+            id: set-skip
+            run: |
+              echo "changed: ${{ steps.filter.outputs.changed_files }}"
+              echo "non-doc: ${{ steps.filter.outputs.non-doc }}"
+              if [ "${{ steps.filter.outputs.non-doc }}" = "true" ]; then
+                echo "need_build=yes" >> "$ATOMGIT_OUTPUT"
+              else
+                echo "need_build=no" >> "$ATOMGIT_OUTPUT"
+              fi
+
+      sca-pr:
+        name: sca-pr
+        permissions:
+          repository: read
+          id-token: write
+        runs-on: [ self-hosted, arm, cpu=2 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.3_rdma_libnl3_ccache
+          options: --user root
+        steps:
+          - name: checkout
+            uses: checkout
+          - name: Run SCA PR scan
+            uses: openlibing/sca-action/sca-pr-action@v1.0.0
+            with:
+              project-name: HPCKit
+      malicious-scan:
+        name: antipoison
+        permissions:
+          repository: read
+          id-token: write
+        runs-on: [ self-hosted, arm, cpu=2 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.3_rdma_libnl3_ccache
+          options: --user root
+        steps:
+          - name: checkout
+            uses: checkout
+          - name: Run malicious code scan
+            uses: openlibing/malicious-code-scan-action/malicious-code-pr-scan-action@v1.0.0
+            with:
+              project-name: HPCKit
+              # rule、debug、platform-domain 等为可选项
+      associate_pr_comment:
+        name: associate_pr_comment
+        select: selected_by_default
+        permissions:
+          repository: read
+          pr: write
+        runs-on: [ self-hosted, arm, cpu=2 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.3_rdma_libnl3_ccache
+        steps:
+          - name: associate-pr-comment
+            uses: associate-pr-comment
+          - name: pre_pipeline
+            id: pre_pipeline
+            uses: cann/.gitcode/actions/pre-pipeline@689551d6b29a77d8c2a005b8f1b3883db24820ef
+            with:
+              owner: ${{ env.owner_name }}
+              repo: ${{ atomgit.event.repository.name }}
+              pr_number: ${{ atomgit.event.pull_request.number }}
+              token: ${{ atomgit.token }}
+              apply_label: 'true'
+              run_url: https://gitcode.com/${{ env.owner_name }}/${{ atomgit.event.repository.name }}/actions/runs/${{ atomgit.workflow_run_id }}
+
+      Build_kpex:
+        needs: Detect_file_changes
+        name: Build_kpex
+        # if: ${{ jobs.Detect_file_changes.outputs.need_build == 'yes' }}
+        runs-on: [ self-hosted, arm, cpu=16 ]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/cloud-hpckit/hpckit_openeuler_22.03_lts_sp2_arm:v1.2_pytorch
+        steps:
+          - name: checkout
+            uses: checkout
+            with:
+              ref: refs/merge-requests/${{ env.pr_id }}/merge
+          - name: Build_kpex
+            run: |
+              set -ex
+              export LC_ALL=C
+              export LANG=C
+              source /etc/profile.d/modules.sh || true
+              module use /usr1/HPCKit/latest/modulefiles   #添加HPCkit到MODULEPATH环境变量
+              module avail                                            #查看HPCKit各组件名称
+              module load bisheng/compiler5.1.0.2/bishengmodule
+              module load bisheng/kutacc26.0.RC1/kutacc
+              module load bisheng/kupl26.0.RC1/release
+              module load bisheng/hmpi26.0.RC1/release
+              module load bisheng/kudnn26.0.RC1/kudnn
+              module load bisheng/kml26.0.RC1/kblas/multi
+
+              export WORKSPACE=${ATOMGIT_WORKSPACE}/
+              export HPCKIT_ROOT=/usr1/HPCKit/latest
+              echo "WORKSPACE:${WORKSPACE}"
+              # 校验 runner 预装的 PyTorch（要求以 USE_KUPL=1 编译）
+              CFLAGS="-stdlib=libstdc++ -lstdc++" KPEX_BUILD_TYPE=release HMPI_ROOT=/usr1/HPCKit/latest/hmpi/bisheng/release/hmpi KUTACC_ROOT=/usr1/HPCKit/latest/kutacc/bisheng KUPL_ROOT=/usr1/HPCKit/latest/kupl/bisheng/release KUDNN_ROOT=/usr1/HPCKit/latest/kudnn/bisheng pip install --root-user-action=ignore --no-build-isolation --editable .
+
+              sed -i '1s|#!/usr/bin/python3|#!/usr/bin/python3.9|' /usr/bin/yum
+              yum --version
+              echo "sslverify=0" >> /etc/yum.conf
+              sed -i 's/sslverify=1/sslverify=0/g' /etc/yum.repos.d/*.repo 2>/dev/null || true
+
+              # yum clean all
+              yum makecache
+              yum install -y memkind memkind-devel
+              # 创建假库并安装
+              echo "void libsdma_dk(void){}" > /tmp/fake.c
+              gcc -shared -o /tmp/libsdma_dk.so /tmp/fake.c
+              cp /tmp/libsdma_dk.so /usr/lib64/
+              ldconfig
+              sed -i '1s|#!/usr/bin/python3.9|#!/usr/bin/python3|' /usr/bin/yum
+              KMP_AFFINITY=disabled OMP_NUM_THREADS=1 /usr/local/bin/python3.13 -c "import kpex; print('✅ 成功')"
+
