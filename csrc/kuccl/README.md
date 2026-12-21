@@ -34,8 +34,7 @@ source ./kuccl_env.sh --check    # 可选：逐项自检（库/编译器/mpicxx 
 `--test-split` 附加 `kucclCommSplit` 子通信域及其上的 AllReduce。
 
 ```bash
-source ../kuccl_env.sh
-
+cd examples                        # 环境与 build 产物已按上文就绪
 mpicxx coll_test_mpi.cpp -I../include -L../build -lkuccl -o coll_test_mpi
 
 # 单节点（ppn=16）
@@ -178,8 +177,7 @@ python -m unittest discover -s csrc/kuccl/tests -p test_a2a_bench.py -v
 | `bench_ar_compare.sh` | 对比 6 列：kupl 原生/分层/auto + xucg 参照 + torch-kupl + torch-gloo | Δhier%（算法）+ Δprod%（vs gloo，目标 ≥30%）；kupl 列 VERIFY 失败即非零退出，xucg 仅警告 |
 
 ```bash
-source ../kuccl_env.sh
-cd examples
+cd examples                        # 前置：已 source kuccl_env.sh
 ./bench_ag_mpi.sh 16
 ./bench_ar_mpi.sh 16
 ./bench_a2a_mpi.sh 16
