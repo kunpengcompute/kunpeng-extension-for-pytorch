@@ -38,9 +38,11 @@ ITERS=200 WORLD_SIZES=16 ROUNDS=1 ./tests/qa_matrix.sh
 
 ```python
 import kuccl                                  # auto-register "kuccl" backend
+import torch
 import torch.distributed as dist
 
-dist.init_process_group("kuccl", rank=0, world_size=1)
+dist.init_process_group("kuccl", init_method="tcp://127.0.0.1:29500",
+                        rank=0, world_size=1)
 
 x = torch.ones(6)
 dist.all_reduce(x)                            # 走 kuccl
