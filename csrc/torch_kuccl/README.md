@@ -8,9 +8,18 @@
 前置：鲲鹏节点 + HPCKit（含 HUCX / XUCG / hmpi）。
 
 ```bash
+# 无 conda 时先装（aarch64）：
+bash Miniconda3-latest-Linux-aarch64.sh -b -p $HOME/miniconda3
+
 conda create -n kuccl python=3.12 -y
 conda activate kuccl
 pip install torch==2.9.1 numpy
+```
+
+conda 装在非默认位置时（source env.sh 找不到 conda.sh）：
+
+```bash
+export CONDA_SH=<conda根>/etc/profile.d/conda.sh
 ```
 
 ## 构建与测试

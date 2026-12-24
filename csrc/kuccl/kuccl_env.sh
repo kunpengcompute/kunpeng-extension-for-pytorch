@@ -13,7 +13,7 @@
 # ════════════════════════════════════════════════════════════
 # ★ 唯一配置项：HPCKit 安装根目录（换机器只改这里）
 # ════════════════════════════════════════════════════════════
-export HPCKIT=${HPCKIT:-/root/pacific_ext/w30084706/26.2.0.B018/HPCKit/26.2.0}
+export HPCKIT=${HPCKIT:-/<HPCKIT_PATH>/HPCKit/26.2.0}
 
 # ═══ 以下全部自动推导，勿改 ════════════════════════════════
 export HUCX_DIR=${HUCX_DIR:-${HPCKIT}/hmpi/bisheng/release/hucx}
@@ -21,6 +21,7 @@ export XUCG_DIR=${XUCG_DIR:-${HPCKIT}/hmpi/bisheng/release/xucg}
 export KUPL_DIR=${KUPL_DIR:-${HPCKIT}/kupl/bisheng/prof}
 export BISHENG_PATH=${BISHENG_PATH:-${HPCKIT}/compiler/bisheng}
 export HMPI=${HMPI:-${HPCKIT}/hmpi/bisheng/release/hmpi}
+export KURMCL_DIR=${KURMCL_DIR:-${HPCKIT}/hmpi/bisheng/release/kurmcl} # libucg 依赖
 
 # 项目根目录（本脚本所在目录）
 export KuCCL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,9 +42,10 @@ _prepend_unique() {
 # lib 与 lib64 都覆盖（B018 等新布局把库装在 lib64）。
 _prepend_unique "${HUCX_DIR}/lib" "${XUCG_DIR}/lib" "${XUCG_DIR}/lib/planc" \
                 "${KUPL_DIR}/lib" "${BISHENG_PATH}/lib" "${HMPI}/lib" \
+                "${KURMCL_DIR}/lib" \
                 "${KuCCL_ROOT}/build" \
                 "${HUCX_DIR}/lib64" "${XUCG_DIR}/lib64" "${KUPL_DIR}/lib64" \
-                "${BISHENG_PATH}/lib64" "${HMPI}/lib64"
+                "${BISHENG_PATH}/lib64" "${HMPI}/lib64" "${KURMCL_DIR}/lib64"
 
 # UCX 动态模块目录（限定加载我们自己这套，防串到系统 UCX）
 export UCX_MODULE_DIR="${HUCX_DIR}/lib/ucx"
@@ -78,5 +80,6 @@ if [[ "${1:-}" == "--check" ]]; then
     [[ -x "${BISHENG_PATH}/bin/clang++" ]];           echo " clang++    : $(${BISHENG_PATH}/bin/clang++ --version 2>/dev/null | head -1)  $(_ok)"
     [[ -f "${HUCX_DIR}/lib/libucp.so" ]];             echo " libucp.so  : $(_ok)"
     [[ -f "${XUCG_DIR}/lib/libucg.so" ]];             echo " libucg.so  : $(_ok)"
+    [[ -f "${KURMCL_DIR}/lib/libkurmcl.so" ]];        echo " libkurmcl  : $(_ok)"
     echo "══════════════════════════"
 fi
