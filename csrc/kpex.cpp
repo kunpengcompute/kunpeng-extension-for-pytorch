@@ -12,6 +12,7 @@
 
 #include "tpp/alphafold/bind.h"
 #include "kudnn/bind.h"
+#include "kupl/bind.h"
 #include "utils/memory.h"
 #include <torch/extension.h>
 
@@ -19,5 +20,6 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
 {
     alphafold::bind(m);
     kudnn::bind(m);
+    kupl::bind(m);
     m.def("device", &kpex::device);
 }

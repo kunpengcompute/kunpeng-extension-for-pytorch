@@ -14,8 +14,18 @@ import torch
 from torch._dynamo.backends.registry import register_backend
 from .kpex_compile import kpex_compile
 
-# Register kpex as a backend compiler
+
+# Register kpex as a backend compiler (inductor/KuDNN path).
 @register_backend
 def kpex(gm: torch.fx.GraphModule, example_inputs):
     print("KPEX internal backend is enabled")
     return kpex_compile(gm, example_inputs)
+
+
+# Register kupl as a backend compiler that parses the model FX graph and replaces it
+# with the KuPL backend for parallel sgraph execution.
+@register_backend
+def kupl(gm: torch.fx.GraphModule, example_inputs):
+    from ..kupl_backend import kpex_backend
+
+    return kpex_backend(gm, example_inputs)

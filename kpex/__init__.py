@@ -10,9 +10,7 @@
 # See the Mulan PSL v2 for more details.
 #
 
-from . import tpp
-from .frontend import optimize
-import torch
-from . import _C
-from . import _inductor
-from . import _meta_reg
+import torch  # noqa: F401  # re-exported so that ``kpex.torch`` works like ``torch``
+
+from . import _C, _inductor, _meta_reg, tpp  # noqa: F401  # side-effect imports: native module, backend registration, meta funcs
+from .frontend import optimize  # noqa: F401  # public API: ``kpex.optimize``

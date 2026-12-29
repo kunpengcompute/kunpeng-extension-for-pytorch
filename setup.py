@@ -26,7 +26,8 @@ sources = [
     "csrc/comm/local/*.cpp",
     "csrc/tpp/alphafold/*.cpp",
     "csrc/kudnn/*.cpp",
-    "csrc/cpu/aten/*.cpp"
+    "csrc/kupl/*.cpp",
+    "csrc/cpu/aten/*.cpp",
 ]
 
 sources_example = [
@@ -106,9 +107,8 @@ setup(
             libraries=libraries,
             library_dirs=library_dirs,
             extra_compile_args={"cxx": extra_compile_args},
-            extra_link_args = extra_link_args,
+            extra_link_args=extra_link_args,
         ),
-
         cpp_extension.CppExtension(
             name="kpex._C_example",
             sources=sources_example,
@@ -116,8 +116,8 @@ setup(
             libraries=libraries_example,
             library_dirs=libraries_example,
             extra_compile_args={"cxx": extra_compile_args},
-            extra_link_args = extra_link_args,
-        )
+            extra_link_args=extra_link_args,
+        ),
     ],
-    cmdclass={"build_ext": cpp_extension.BuildExtension}
+    cmdclass={"build_ext": cpp_extension.BuildExtension},
 )
