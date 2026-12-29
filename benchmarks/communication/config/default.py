@@ -14,7 +14,7 @@ NODES = [
 MASTER_NODE = None
 
 # ── 代码 ──────────────────────────────────────────────────────
-REPO_DIR = "/root/pacific_ext/w30084706/kuccl"  # 各节点上的仓库路径
+REPO_DIR = "/<REPO_PATH>/kuccl"  # 各节点上的仓库路径
 
 # ── 传输 ──────────────────────────────────────────────────────
 TLS_SINGLE = "sm,self"  # 单机默认 UCX_TLS（需 hucx 构建启用 sm 组件）

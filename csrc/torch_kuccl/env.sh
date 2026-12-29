@@ -12,11 +12,11 @@
 #   source ./env.sh            # 激活（幂等）
 #   source ./env.sh --check    # 激活 + 自检
 
-# PyTorch 所在 conda 环境（中性名；勿用项目前缀——本脚本不属于任何项目）
 export PYTORCH_ENV=${PYTORCH_ENV:-kuccl}
 
 CONDA_SH_CANDIDATES=(
-    "/root/pacific_ext/huawei/z00515076/anaconda3/etc/profile.d/conda.sh"
+    "${CONDA_SH:-}"
+    "$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh"
     "$HOME/anaconda3/etc/profile.d/conda.sh"
     "$HOME/miniconda3/etc/profile.d/conda.sh"
 )
@@ -30,7 +30,7 @@ for INIT in "${CONDA_SH_CANDIDATES[@]}"; do
 done
 if [[ "${CONDA_DEFAULT_ENV}" != "${PYTORCH_ENV}" ]]; then
     conda activate "${PYTORCH_ENV}" 2>/dev/null \
-        || { echo "[env] 错误：无法激活 conda 环境 ${PYTORCH_ENV}（conda env list 确认名字）"; return 1 2>/dev/null || exit 1; }
+        || { echo "[env] 错误：无法激活 conda 环境 ${PYTORCH_ENV}（conda env list 看名字；或 export CONDA_SH=<conda根>/etc/profile.d/conda.sh）"; return 1 2>/dev/null || exit 1; }
 fi
 
 # TORCH_LIB：import torch 探测（首次可能 10-30 秒）

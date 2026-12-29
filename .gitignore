@@ -38,3 +38,6 @@
 lcov
 example/
 build
+
+__pycache__/
+*.pyc
